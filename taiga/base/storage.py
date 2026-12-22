@@ -37,13 +37,11 @@ class FileSystemStorage(storage.FileSystemStorage):
         if not os.path.exists(directory):
             try:
                 if self.directory_permissions_mode is not None:
-                    # os.makedirs applies the global umask, so we reset it,
-                    # for consistency with file_permissions_mode behavior.
-                    old_umask = os.umask(0)
-                    try:
-                        os.makedirs(directory, self.directory_permissions_mode)
-                    finally:
-                        os.umask(old_umask)
+                    # Keep the process umask intact and set the configured mode
+                    # only on the directory this call creates.
+                    os.makedirs(os.path.dirname(directory) or os.curdir, exist_ok=True)
+                    os.mkdir(directory, self.directory_permissions_mode & 0o700)
+                    os.chmod(directory, self.directory_permissions_mode)
                 else:
                     os.makedirs(directory)
             except OSError as e:
